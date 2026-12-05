@@ -13,6 +13,17 @@ A clickable demo of **Solvix Pharma CRM**, built by [Solvix Web](https://www.sol
 - 🏬 **Distributor management** — outstanding payments, stock and orders
 - 💬 **WhatsApp alerts** — order confirmations and payment reminders
 - 📱 Works on mobile for field teams
+- ⏰ **Batch & expiry alerts** — see stock expiring in 30 / 60 / 90 days
+
+## 🧪 New: Batch & Expiry Alerts module
+A working demo of how the CRM flags near-expiry stock across your warehouse and distributors, so you can push, return or replace batches before they turn into losses.
+
+👉 **Try it:** https://daminirana09-bit.github.io/pharma-crm-demo/expiry.html
+
+- Colour-coded buckets: expired, ≤ 30 days, 31–60, 61–90 and safe
+- Click a bucket to filter the table
+- Dates are generated relative to today, so the demo always looks current
+- Core logic lives in one small function (`getExpiryBuckets`) — easy to plug into real stock data
 
 ## 🏢 Who it's for
 PCD pharma franchises, third-party manufacturers, nutraceutical and Ayurvedic brands that want to replace Excel sheets and WhatsApp groups with one simple system.
