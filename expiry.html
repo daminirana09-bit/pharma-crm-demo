@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch & Expiry Alerts | Solvix Pharma CRM Demo</title>
+<meta name="description" content="Free demo of batch and expiry alerts for pharma distributors and manufacturers. Part of Solvix Pharma CRM by Solvix Web.">
+<style>
+  :root { --green:#1fa23a; --red:#d93025; --amber:#e8a400; --ink:#1a1a1a; --muted:#666; --line:#e6e6e6; --bg:#f7f8f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0b0b0b; color:#fff; padding:20px 16px; }
+  header .wrap, main { max-width:1000px; margin:0 auto; }
+  header h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:#bbb; font-size:14px; }
+  main { padding:20px 16px 40px; }
+  .note { background:#fff8e1; border:1px solid #f3e0a0; padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:18px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-left:6px solid var(--c); border-radius:10px; padding:14px; cursor:pointer; }
+  .card.active { box-shadow:0 0 0 2px var(--c); }
+  .card b { display:block; font-size:28px; }
+  .card span { color:var(--muted); font-size:13px; }
+  .table-wrap { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; min-width:620px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { background:#fafafa; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+  .pill { display:inline-block; padding:3px 10px; border-radius:20px; color:#fff; font-size:12px; font-weight:600; }
+  footer { text-align:center; font-size:13px; color:var(--muted); padding:10px 16px 30px; }
+  footer a { color:var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>💊 Batch &amp; Expiry Alerts</h1>
+    <p>Solvix Pharma CRM — demo module</p>
+  </div>
+</header>
+<main>
+  <div class="note">Sample data only. Expiry dates are generated relative to today, so the demo always shows live-looking alerts.</div>
+  <div class="cards" id="cards"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Product</th><th>Batch</th><th>Qty</th><th>Location</th><th>Expiry</th><th>Days left</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<footer>
+  Want this for your real stock? <a href="https://wa.me/918219060177">WhatsApp Solvix Web</a> · <a href="https://www.solvixweb.in">solvixweb.in</a> · <a href="./">Back to CRM demo</a>
+</footer>
+<script>
+  // Sample batches: expiresInDays is relative to today (fake products, demo only)
+  const SAMPLE_BATCHES = [
+    { product: "Paracetamol 650 Tablets (Sample)", batch: "PCM24A11", qty: 1200, location: "Main Warehouse", expiresInDays: -5 },
+    { product: "Vitamin D3 Drops (Sample)", batch: "VD3B207", qty: 340, location: "Distributor – Mohali", expiresInDays: 12 },
+    { product: "Cough Syrup 100ml (Sample)", batch: "CS9C014", qty: 560, location: "Main Warehouse", expiresInDays: 24 },
+    { product: "Antacid Gel 170ml (Sample)", batch: "AG7D330", qty: 210, location: "Distributor – Panchkula", expiresInDays: 29 },
+    { product: "Multivitamin Capsules (Sample)", batch: "MV2E118", qty: 900, location: "Main Warehouse", expiresInDays: 41 },
+    { product: "Calcium + D3 Tablets (Sample)", batch: "CA5F042", qty: 1500, location: "Distributor – Zirakpur", expiresInDays: 53 },
+    { product: "ORS Sachets (Sample)", batch: "OR1G509", qty: 2500, location: "Main Warehouse", expiresInDays: 58 },
+    { product: "Ayurvedic Digestive Syrup (Sample)", batch: "AD3H221", qty: 380, location: "Distributor – Mohali", expiresInDays: 67 },
+    { product: "Iron Folic Tablets (Sample)", batch: "IF8J117", qty: 700, location: "Main Warehouse", expiresInDays: 79 },
+    { product: "Protein Powder 200g (Sample)", batch: "PP4K006", qty: 150, location: "Distributor – Panchkula", expiresInDays: 88 },
+    { product: "Zinc Tablets (Sample)", batch: "ZN6L310", qty: 1100, location: "Main Warehouse", expiresInDays: 120 },
+    { product: "Skin Ointment 30g (Sample)", batch: "SO2M415", qty: 640, location: "Distributor – Zirakpur", expiresInDays: 150 },
+    { product: "Eye Drops 10ml (Sample)", batch: "ED9N123", qty: 300, location: "Main Warehouse", expiresInDays: 210 },
+    { product: "Herbal Immunity Capsules (Sample)", batch: "HI1P908", qty: 820, location: "Distributor – Mohali", expiresInDays: 270 },
+    { product: "Pain Relief Spray (Sample)", batch: "PR5Q712", qty: 260, location: "Main Warehouse", expiresInDays: 365 }
+  ];
+
+  const BUCKETS = [
+    { key: "expired", label: "Expired", color: "#555", test: d => d < 0 },
+    { key: "30", label: "Expiring ≤ 30 days", color: "#d93025", test: d => d >= 0 && d <= 30 },
+    { key: "60", label: "31–60 days", color: "#e8a400", test: d => d > 30 && d <= 60 },
+    { key: "90", label: "61–90 days", color: "#1fa23a", test: d => d > 60 && d <= 90 },
+    { key: "ok", label: "Safe (> 90 days)", color: "#9aa59c", test: d => d > 90 }
+  ];
+
+  // Group batches into expiry buckets (the core logic a real CRM would run daily)
+  function getExpiryBuckets(batches, today = new Date()) {
+    const day = 24 * 60 * 60 * 1000;
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return batches.map(b => {
+      const expiry = new Date(start.getTime() + b.expiresInDays * day);
+      const daysLeft = Math.round((expiry - start) / day);
+      const bucket = BUCKETS.find(x => x.test(daysLeft));
+      return { ...b, expiry, daysLeft, bucket };
+    }).sort((a, b) => a.daysLeft - b.daysLeft);
+  }
+
+  const items = getExpiryBuckets(SAMPLE_BATCHES);
+  let filter = null;
+
+  function render() {
+    const cards = document.getElementById("cards");
+    cards.innerHTML = BUCKETS.map(b => {
+      const n = items.filter(i => i.bucket.key === b.key).length;
+      return `<div class="card ${filter === b.key ? "active" : ""}" style="--c:${b.color}" data-k="${b.key}"><b>${n}</b><span>${b.label}</span></div>`;
+    }).join("");
+    cards.querySelectorAll(".card").forEach(c => c.onclick = () => { filter = filter === c.dataset.k ? null : c.dataset.k; render(); });
+
+    const fmt = d => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    document.getElementById("rows").innerHTML = items
+      .filter(i => !filter || i.bucket.key === filter)
+      .map(i => `<tr><td>${i.product}</td><td>${i.batch}</td><td>${i.qty}</td><td>${i.location}</td><td>${fmt(i.expiry)}</td><td>${i.daysLeft}</td><td><span class="pill" style="background:${i.bucket.color}">${i.bucket.label}</span></td></tr>`)
+      .join("");
+  }
+  render();
+</script>
+</body>
+</html>
